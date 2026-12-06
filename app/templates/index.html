@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+  <h1>Welcome, {{ g.user.username }}</h1>
+  <p>Role: <strong>{{ g.user.role }}</strong></p>
+  <p>Synthetic demo data only. No real patient information.</p>
+{% endblock %}
