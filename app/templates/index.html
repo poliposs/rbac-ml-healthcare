@@ -3,5 +3,19 @@
 {% block content %}
   <h1>Welcome, {{ g.user.username }}</h1>
   <p>Role: <strong>{{ g.user.role }}</strong></p>
+  <ul>
+    {% if has_permission(g.user.role, 'view_patient') %}
+      <li><a href="{{ url_for('main.patients') }}">Patient records</a></li>
+    {% endif %}
+    {% if has_permission(g.user.role, 'export_patient') %}
+      <li><a href="{{ url_for('main.export_patients') }}">Export patient data</a></li>
+    {% endif %}
+    {% if has_permission(g.user.role, 'view_audit_logs') %}
+      <li><a href="{{ url_for('main.audit_logs') }}">Audit logs</a></li>
+    {% endif %}
+    {% if has_permission(g.user.role, 'view_alerts') %}
+      <li><a href="{{ url_for('main.alerts') }}">Security alerts</a></li>
+    {% endif %}
+  </ul>
   <p>Synthetic demo data only. No real patient information.</p>
 {% endblock %}
