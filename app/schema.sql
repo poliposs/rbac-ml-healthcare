@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS alerts;               -- references users
 DROP TABLE IF EXISTS access_logs;          -- references users, patients
 DROP TABLE IF EXISTS login_attempts;       -- references users
 DROP TABLE IF EXISTS patient_assignments;  -- references users, patients
@@ -67,3 +68,13 @@ CREATE TABLE access_logs (
 );
 CREATE INDEX idx_logs_user_time ON access_logs(user_id, timestamp);
 CREATE INDEX idx_logs_session   ON access_logs(session_id);
+
+-- Detection output: one row per alert raised by a rule
+CREATE TABLE alerts (
+    id         INTEGER PRIMARY KEY,
+    created_at TEXT NOT NULL,              -- ISO 8601 UTC
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    rule       TEXT NOT NULL,              -- e.g. 'high_volume_access'
+    detail     TEXT NOT NULL,              -- plain-English explanation
+    status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved'))
+);

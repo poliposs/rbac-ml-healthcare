@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Security alerts{% endblock %}
+{% block content %}
+  <h1>Security alerts</h1>
+  {% if rows %}
+    <table border="1" cellpadding="4">
+      <tr>
+        <th>Raised (UTC)</th><th>User</th><th>Role</th>
+        <th>Rule</th><th>Detail</th><th>Status</th>
+      </tr>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.created_at }}</td>
+          <td>{{ r.username }}</td>
+          <td>{{ r.role }}</td>
+          <td>{{ r.rule }}</td>
+          <td>{{ r.detail }}</td>
+          <td>{{ r.status }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p>No alerts. Nothing suspicious has been detected.</p>
+  {% endif %}
+  <p><a href="{{ url_for('main.audit_logs') }}">See the audit log behind these alerts</a></p>
+  <p><a href="{{ url_for('index') }}">Back to home</a></p>
+{% endblock %}

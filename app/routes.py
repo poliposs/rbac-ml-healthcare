@@ -1,9 +1,10 @@
-"""Pages. Patient pages log every record view; the audit page shows the log.
-The alerts page is still a stub (built in Step 4)."""
-from flask import Blueprint, abort, render_template
+"""Pages. Patient pages log every record view and then run the detection rule;
+the audit page shows the log and the alerts page shows what detection raised."""
+from flask import Blueprint, abort, g, render_template
 
 from .access_log import log_access
 from .db import get_db
+from .detection import check_high_volume_access
 from .rbac import permission_required
 
 bp = Blueprint("main", __name__)
@@ -44,6 +45,7 @@ def patient_detail(patient_id):
         log_access("view", success=False, failure_reason="not_found")
         abort(404)
     log_access("view", patient_id=patient_id)
+    check_high_volume_access(get_db(), g.user["id"])   # detection runs after logging
     return render_template("patient.html", patient=_patient_from_row(row))
 
 
@@ -71,5 +73,10 @@ def audit_logs():
 @bp.get("/admin/alerts")
 @permission_required("view_alerts")
 def alerts():
-    return render_template("stub.html", title="Security alerts",
-                           message="Administrators only. Real alerts arrive in Step 4.")
+    log_access("view_audit")
+    rows = get_db().execute(
+        "SELECT a.created_at, u.username, u.role, a.rule, a.detail, a.status"
+        " FROM alerts a JOIN users u ON u.id = a.user_id"
+        " ORDER BY a.id DESC LIMIT 50"
+    ).fetchall()
+    return render_template("alerts.html", rows=rows)
