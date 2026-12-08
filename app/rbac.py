@@ -17,6 +17,7 @@ import functools
 
 from flask import abort, g, redirect, url_for
 
+from .access_log import action_for, log_access
 from .permissions import has_permission
 
 
@@ -27,7 +28,10 @@ def permission_required(permission):
             if g.user is None:
                 return redirect(url_for("auth.login"))
             if not has_permission(g.user["role"], permission):
-                # Step 3 will write a 'permission_denied' row to access_logs here.
+                # A denied attempt is itself a signal, so it is logged.
+                log_access(action_for(permission), success=False,
+                           failure_reason="permission_denied",
+                           patient_id=kwargs.get("patient_id"))
                 abort(403)
             return view(*args, **kwargs)
         return wrapped_view

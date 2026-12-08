@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.name }}{% endblock %}
+{% block content %}
+  <h1>{{ patient.name }}</h1>
+  <p>Date of birth: {{ patient.dob }}</p>
+  <p>Diagnosis: {{ patient.diagnosis }}</p>
+  <p>Department: {{ patient.department }}</p>
+  <p><em>Synthetic record. This view has been logged.</em></p>
+  <p><a href="{{ url_for('main.patients') }}">Back to patient list</a></p>
+{% endblock %}

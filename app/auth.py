@@ -6,11 +6,11 @@ Security decisions (each one is a likely viva question):
 - One generic error message for "no such user" and "wrong password", so an
   attacker cannot discover which usernames exist.
 - session.clear() on login prevents session fixation.
-- Every login attempt, successful or not, is written to login_attempts.
+- Every login attempt, successful or not, is written to login_attempts, and
+  attempts by known users are also written to access_logs.
 """
 import functools
 import secrets
-from datetime import datetime, timezone
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
@@ -18,15 +18,12 @@ from flask import (
     Blueprint, flash, g, redirect, render_template, request, session, url_for,
 )
 
+from .access_log import log_access
 from .db import get_db
+from .util import utc_now
 
 bp = Blueprint("auth", __name__)
 ph = PasswordHasher()
-
-
-def utc_now():
-    """ISO 8601 timestamp in UTC (the format used in every table)."""
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def record_login_attempt(username, user_id, success):
@@ -64,9 +61,15 @@ def login():
         if password_ok:
             session.clear()                       # prevents session fixation
             session["user_id"] = user["id"]
-            session["sid"] = secrets.token_hex(16)  # session ID used by access logging (Step 3)
+            session["sid"] = secrets.token_hex(16)  # session ID used by access logging
             session.permanent = True              # applies the 30-minute lifetime
+            log_access("login", user=user)
             return redirect(url_for("index"))
+
+        if user is not None:
+            # Known account, failed login: log it for detection (repeated failures).
+            reason = "inactive_account" if not user["is_active"] else "bad_password"
+            log_access("login", success=False, failure_reason=reason, user=user)
 
         flash("Invalid username or password.")    # same message for every failure
 
@@ -77,6 +80,7 @@ def login():
 def logout():
     # POST only, so CSRF protection covers it and a link on another site
     # cannot log the user out.
+    log_access("logout")   # uses g.user; does nothing if nobody is logged in
     session.clear()
     return redirect(url_for("auth.login"))
 
